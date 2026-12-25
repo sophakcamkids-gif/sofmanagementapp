@@ -7442,9 +7442,18 @@ function MemberReport() {
       alert("⚠️ ភ្ជាប់ប្រព័ន្ធមិនបានសម្រេច! ការស្នើមិនទាន់ចូលដល់គណៈកម្មការទេ។\n\nសូមចេញ (Logout) ហើយចូល (Login) ម្តងទៀត រួចផ្ញើសាថ្មី។ (បើនៅតែមិនបាន សូមប្រាប់គណៈកម្មការ។)");
       return;
     }
-    alert(sent
-      ? "បានផ្ញើភស្តុតាងចូល Telegram ក្រុម SOF Committee! គណៈកម្មការនឹងពិនិត្យ និងអនុម័តជូន។"
-      : "ការផ្ញើភស្តុតាងបានជោគជ័យ! គណៈកម្មការនឹងពិនិត្យ និងអនុម័តជូន។");
+    // Clear confirmation of exactly what was submitted (savings / principal / interest / total).
+    const lines: string[] = [];
+    if (savings > 0) lines.push(`• ដាក់សន្សំ៖ $${fmtMoney(savings)}`);
+    if (principal > 0) lines.push(`• បង់ប្រាក់ដើម៖ $${fmtMoney(principal)}`);
+    if (interest > 0) lines.push(`• ការប្រាក់៖ $${fmtMoney(interest)}`);
+    else if (principal > 0) lines.push(`• ការប្រាក់៖ $0.00 (បានបង់រួចក្នុងខែនេះ)`);
+    const summary = `${lines.join('\n')}\nសរុប៖ $${fmtMoney(savings + principal + interest)} · ខែ ${monthKey}`;
+    alert((sent
+      ? "✅ បានផ្ញើភស្តុតាងចូល Telegram ក្រុម SOF Committee!\n\n"
+      : "✅ ការផ្ញើភស្តុតាងបានជោគជ័យ!\n\n")
+      + summary
+      + "\n\nគណៈកម្មការនឹងពិនិត្យ និងអនុម័តជូន។");
     } finally {
       setPaymentBusy(false);
     }
@@ -7657,19 +7666,50 @@ function MemberReport() {
     const KHM = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
     const mk = `${KHM[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
 
+    // Interest is charged ONCE per month. Subtract what's already covered this month — both
+    // APPROVED (interestPaid on the month's loan row) and still-PENDING loan submissions — so an
+    // EXTRA principal repayment later in the same month adds NO interest again.
+    const pendingInt = ((getStoredData('sof_pending_payments', []) || []) as any[])
+      .filter((t) => t && t.type === 'loan' && (!t.status || t.status === 'pending')
+        && codeOf({ code: t.memberCode }) === codeOf({ code: memberCode }) && t.monthKey === mk)
+      .reduce((s, t) => s + num(t.interest), 0);
     const row = memberLoanRows.find((r) => `${r.monthName} ${selectedReportYear}` === mk);
     if (row) {
-      setLoanInterest(Number(row.interest).toFixed(2));
+      const remaining = num(row.interest) - num(row.interestPaid) - pendingInt;
+      setLoanInterest(Math.max(0, Number(remaining.toFixed(2))).toFixed(2));
     } else if (memberLoanRows.length > 0) {
       const lastRow = memberLoanRows[memberLoanRows.length - 1];
       const rateNum = (lastRow.rate !== undefined && lastRow.rate !== null && String(lastRow.rate).trim() !== '') ? num(lastRow.rate) / 100 : DEFAULT_RATES.loan;
-      setLoanInterest(Number((rateNum * num(lastRow.remaining)).toFixed(2)).toFixed(2));
+      const remaining = (rateNum * num(lastRow.remaining)) - pendingInt;
+      setLoanInterest(Math.max(0, Number(remaining.toFixed(2))).toFixed(2));
     } else {
       setLoanInterest('0.00');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentDate, selectedReportYear, memberHasLoan]);
   const memberLoanSum = (f: string) => memberLoanRows.reduce((s, r) => s + num(r[f]), 0);
+
+  // THIS-MONTH status shown on login: has the member deposited savings / repaid principal /
+  // paid interest yet this calendar month? 'done' = approved, 'pending' = submitted & awaiting
+  // approval, 'none' = not yet. Interest/principal rows only matter when there's a loan.
+  const monthStatus = (() => {
+    const KHM = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+    const d = new Date();
+    const mkNow = `${KHM[d.getMonth()]} ${d.getFullYear()}`;
+    const mine = (arr: any) => Array.isArray(arr) ? arr.find((x: any) => codeOf(x) === codeOf({ id: memberCode })) : null;
+    const savRow = mine((getStoredData('sof_savings_by_month', {}) || {})[mkNow]) || mine((getStoredData('sof_deposit_by_month', {}) || {})[mkNow]);
+    const loanRow = mine((getStoredData('sof_loans_by_month', {}) || {})[mkNow]) || mine((getStoredData('sof_loans_deposit_by_month', {}) || {})[mkNow]);
+    const pend = ((getStoredData('sof_pending_payments', []) || []) as any[])
+      .filter((t) => t && (!t.status || t.status === 'pending') && codeOf({ code: t.memberCode }) === codeOf({ code: memberCode }) && t.monthKey === mkNow);
+    const st = (approved: boolean, pending: boolean): 'done' | 'pending' | 'none' => approved ? 'done' : pending ? 'pending' : 'none';
+    return {
+      month: mkNow,
+      savings: st(!!savRow && num(savRow.addSaving) > 0, pend.some((t) => t.type === 'savings' && num(t.amount) > 0)),
+      principal: st(!!loanRow && num(loanRow.repayment) > 0, pend.some((t) => t.type === 'loan' && num(t.principal) > 0)),
+      interest: st(!!loanRow && num(loanRow.interestPaid) > 0, pend.some((t) => t.type === 'loan' && num(t.interest) > 0)),
+    };
+  })();
+
   // Loan-info-card figures. Start = first month the loan was disbursed (else first activity).
   const loanStartRow = memberLoanRows.find((r) => num(r.newLoan) > 0) || memberLoanRows[0] || null;
   const loanStartMonthName = loanStartRow ? loanStartRow.monthName : '-';
@@ -7905,6 +7945,35 @@ function MemberReport() {
                 <p className="text-sm font-black mt-1 tracking-tight" style={{ color: '#ffffff' }}>$ {fmtMoney(memberSavingsTotal - memberLoanTotal)}</p>
               </div>
             </div>
+          </div>
+
+          {/* THIS-MONTH status — what the member still needs to do, shown right on login. */}
+          <div className="bg-white rounded-[28px] border border-slate-100 shadow-sm p-5 text-left">
+            <h4 className="text-xs font-black text-slate-500 mb-3 tracking-wide flex items-center gap-1.5">
+              <Calendar size={15} className="text-[#0a6652]" /> ស្ថានភាពខែ {monthStatus.month}
+            </h4>
+            <div className="space-y-2">
+              {([
+                ['ប្រាក់សន្សំ', monthStatus.savings, 'បានដាក់រួច'],
+                ...(memberHasLoan ? [
+                  ['បង់ប្រាក់ដើមកម្ចី', monthStatus.principal, 'បានបង់រួច'],
+                  ['បង់ការប្រាក់', monthStatus.interest, 'បានបង់រួច'],
+                ] as [string, 'done' | 'pending' | 'none', string][] : []),
+              ] as [string, 'done' | 'pending' | 'none', string][]).map(([label, st, doneWord], i) => (
+                <div key={i} className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-50 last:border-0">
+                  <span className="text-xs font-bold text-slate-600">{label}</span>
+                  <span className={`text-[11px] font-black px-2.5 py-1 rounded-full whitespace-nowrap ${
+                    st === 'done' ? 'bg-emerald-50 text-emerald-600'
+                    : st === 'pending' ? 'bg-amber-50 text-amber-600'
+                    : 'bg-rose-50 text-rose-500'}`}>
+                    {st === 'done' ? `✅ ${doneWord}` : st === 'pending' ? '⏳ កំពុងរង់ចាំអនុម័ត' : '❌ មិនទាន់បង់'}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {!memberHasLoan && (
+              <p className="text-[10px] text-slate-400 font-bold mt-2">អ្នកគ្មានកម្ចីនៅសល់ទេ។</p>
+            )}
           </div>
 
           {/* Bento grid style buttons like Admin */}
