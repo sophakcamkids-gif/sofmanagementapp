@@ -4171,6 +4171,11 @@ function Loans() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthLabel());
   const [activeTab, setActiveTab] = useState('members');
   const months = ['មករា 2026', 'កុម្ភៈ 2026', 'មីនា 2026', 'មេសា 2026', 'ឧសភា 2026', 'មិថុនា 2026', 'កក្កដា 2026', 'សីហា 2026', 'កញ្ញា 2026', 'តុលា 2026', 'វិច្ឆិកា 2026', 'ធ្នូ 2026'];
+  // Full-screen table mode for phones (same as the Savings page).
+  const [fullTable, setFullTable] = useState(false);
+  const tableWrapCls = fullTable
+    ? 'frz2 sav-full fixed inset-0 z-[60] bg-white overflow-auto p-2 pt-12'
+    : 'frz2 overflow-x-auto border border-slate-300 rounded-xl';
 
   const [loanData, setLoanData] = useState(() => {
     let ld = getStoredData('sof_loans_data', DEFAULT_LOAN_DATA) || [];
@@ -4308,6 +4313,7 @@ function Loans() {
       if (field === 'newLoan') merged.newLoanEdited = value.trim() !== '' && value.trim() !== '-';
       return recalcLoanRow(merged);
     }));
+    autoSaveLoans();
   };
   const syncAllLoans = (updatedCurrentMonthData: any[], byKey: string, rosterKey: string, rosterDef: any[]) => {
     const byMonth = getStoredData(byKey, {}) || {};
@@ -4345,10 +4351,33 @@ function Loans() {
       if (field === 'newLoan') merged.newLoanEdited = value.trim() !== '' && value.trim() !== '-';
       return recalcLoanRow(merged);
     }));
+    autoSaveLoans();
   };
   const saveDepositLoanMonth = () => {
     syncAllLoans(depositLoanData, 'sof_loans_deposit_by_month', 'sof_loans_deposit_data', DEFAULT_DEPOSIT_LOAN_DATA);
   };
+  // Debounced auto-save for both loan datasets (persists edits without needing a blur; flushed
+  // on tab-hide/unmount) — same reasoning as the Savings page.
+  const loanRef = React.useRef({ a: loanData, d: depositLoanData });
+  React.useEffect(() => { loanRef.current = { a: loanData, d: depositLoanData }; }, [loanData, depositLoanData]);
+  const loanTimer = React.useRef<any>(null);
+  const flushLoans = () => {
+    if (loanTimer.current) { clearTimeout(loanTimer.current); loanTimer.current = null; }
+    syncAllLoans(loanRef.current.a, 'sof_loans_by_month', 'sof_loans_data', DEFAULT_LOAN_DATA);
+    syncAllLoans(loanRef.current.d, 'sof_loans_deposit_by_month', 'sof_loans_deposit_data', DEFAULT_DEPOSIT_LOAN_DATA);
+  };
+  const autoSaveLoans = () => {
+    if (loanTimer.current) clearTimeout(loanTimer.current);
+    loanTimer.current = setTimeout(flushLoans, 900);
+  };
+  React.useEffect(() => {
+    const onHide = () => { if (loanTimer.current) flushLoans(); };
+    const onVis = () => { if (document.visibilityState === 'hidden') onHide(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onHide);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onHide); if (loanTimer.current) flushLoans(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // First-month (មករា) paste import: one line per member → set the opening loan.
   const [showLoanImport, setShowLoanImport] = useState(false);
@@ -4646,13 +4675,28 @@ function Loans() {
         >
           កម្ចីទទួលបានពីខាងក្រៅ
         </button>
-        <button 
+        <button
           onClick={() => setActiveTab('external_provided')}
           className={`px-6 py-2.5 rounded-full font-bold text-sm transition-colors ${activeTab === 'external_provided' ? 'bg-[#0a6652] text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
         >
           កម្ចីផ្តល់ទៅខាងក្រៅ
         </button>
+        <button
+          onClick={() => setFullTable(true)}
+          className="ml-auto flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+          title="បង្ហាញតារាងពេញអេក្រង់"
+        >
+          <Maximize2 size={14} strokeWidth={2.5} /> ពេញអេក្រង់
+        </button>
       </div>
+      {fullTable && (
+        <div className="fixed top-0 inset-x-0 z-[61] flex items-center justify-between px-3 h-10 bg-[#0a6652] text-white shadow-md">
+          <span className="text-xs font-bold truncate">{selectedMonth} — បង្វិលទូរស័ព្ទជាផ្ដេកដើម្បីមើលទូលាយ</span>
+          <button onClick={() => setFullTable(false)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-xs font-black cursor-pointer">
+            <X size={14} strokeWidth={3} /> បិទ
+          </button>
+        </div>
+      )}
 
       {showLoanImport && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowLoanImport(false)}>
@@ -4683,7 +4727,7 @@ function Loans() {
               </button>
             </div>
           )}
-          <div className="frz2 overflow-x-auto border border-slate-300 rounded-xl">
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -4771,7 +4815,7 @@ function Loans() {
               </button>
             </div>
           )}
-          <div className="frz2 overflow-x-auto border border-slate-300 rounded-xl">
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
