@@ -141,6 +141,21 @@ body {
   background: #fff;
 }
 
+/* Full-screen table mode: use the whole viewport height (override the 75vh cap). */
+.sav-full {
+  max-height: 100vh !important;
+  width: 100vw;
+}
+
+/* Touch-friendly table inputs on phones: taller tap targets, and 16px text so iOS Safari
+   doesn't auto-zoom the page when a field gets focus. */
+@media (max-width: 768px) {
+  .sav-frz input, .frz2 input, .frz3 input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+}
+
 @media print {
   .no-print, header, nav, footer, button, .tabs-container {
     display: none !important;

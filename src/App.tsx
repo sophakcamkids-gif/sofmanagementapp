@@ -19,7 +19,7 @@ import {
   ShieldCheck, Calendar, BookOpen, Sparkles, TrendingUp,
   ChevronLeft, Plus, Download, Search, Upload, LogIn, UserCheck, Key, Lock, Eye, EyeOff, Save, X, Trash2, Edit, RotateCw, Send,
   Calculator, Banknote, UserPlus, Cog, Info, Activity,
-  LineChart as LineChartIcon, RefreshCw, Smartphone, Monitor, Link2, Database
+  LineChart as LineChartIcon, RefreshCw, Smartphone, Monitor, Link2, Database, Maximize2
 } from 'lucide-react';
 
 // Build id baked in at compile time (Vercel commit sha); compared to /api/version to
@@ -3352,6 +3352,12 @@ function Savings() {
   const navigate = useNavigate();
   const [selectedMonth, setSelectedMonth] = useState(currentMonthLabel());
   const [activeTab, setActiveTab] = useState('members');
+  // Full-screen table mode (esp. for phones): the table scroll area fills the whole viewport,
+  // so there's maximum width for the wide savings columns; rotate to landscape for more.
+  const [fullTable, setFullTable] = useState(false);
+  const tableWrapCls = fullTable
+    ? 'sav-frz sav-full fixed inset-0 z-[60] bg-white overflow-auto p-2 pt-12'
+    : 'sav-frz overflow-x-auto border border-slate-300 rounded-xl';
   const months = ['មករា 2026', 'កុម្ភៈ 2026', 'មីនា 2026', 'មេសា 2026', 'ឧសភា 2026', 'មិថុនា 2026', 'កក្កដា 2026', 'សីហា 2026', 'កញ្ញា 2026', 'តុលា 2026', 'វិច្ឆិកា 2026', 'ធ្នូ 2026'];
 
   const [savingData, setSavingData] = useState(() => {
@@ -3477,15 +3483,16 @@ function Savings() {
   const editSavingRaw = (idx: number, field: string, value: string) => {
     const next = savingData.map((r: any, i: number) => (i === idx ? { ...r, [field]: value } : r));
     const { active, group } = recomputeSavingsRows(next, groupData);
-    setSavingData(active); setGroupData(group);
+    setSavingData(active); setGroupData(group); autoSaveSavings();
   };
   const editGroupRaw = (idx: number, field: string, value: string) => {
     const next = groupData.map((r: any, i: number) => (i === idx ? { ...r, [field]: value } : r));
     const { active, group } = recomputeSavingsRows(savingData, next);
-    setSavingData(active); setGroupData(group);
+    setSavingData(active); setGroupData(group); autoSaveSavings();
   };
   const editDepositRaw = (idx: number, field: string, value: string) => {
     setDepositData(depositData.map((r: any, i: number) => (i === idx ? computeDepositRow({ ...r, [field]: value }) : r)));
+    autoSaveSavings();
   };
   // Show an empty input instead of the placeholder "-" so typing doesn't produce "1-".
   const showVal = (v: any) => (v === '-' || v == null ? '' : v);
@@ -3528,6 +3535,28 @@ function Savings() {
   const saveSavingsMonth = () => {
     syncAllSavings(savingData, groupData, depositData);
   };
+  // AUTO-SAVE. Persist edits even when the user never blurs — on a phone, closing/switching the
+  // app doesn't fire blur, so a blur-only save loses the last cell. Debounced (900ms); refs hold
+  // the latest rows so the delayed save isn't stale. Also flushed immediately when the tab hides.
+  const savRef = React.useRef({ a: savingData, g: groupData, d: depositData });
+  React.useEffect(() => { savRef.current = { a: savingData, g: groupData, d: depositData }; }, [savingData, groupData, depositData]);
+  const savTimer = React.useRef<any>(null);
+  const flushSavings = () => {
+    if (savTimer.current) { clearTimeout(savTimer.current); savTimer.current = null; }
+    syncAllSavings(savRef.current.a, savRef.current.g, savRef.current.d);
+  };
+  const autoSaveSavings = () => {
+    if (savTimer.current) clearTimeout(savTimer.current);
+    savTimer.current = setTimeout(flushSavings, 900);
+  };
+  React.useEffect(() => {
+    const onHide = () => { if (savTimer.current) flushSavings(); };
+    const onVis = () => { if (document.visibilityState === 'hidden') onHide(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onHide);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onHide); if (savTimer.current) flushSavings(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Beginning capital is editable only in the first month (opening); later months carry forward.
   const isFirstMonth = selectedMonth === months[0];
 
@@ -3686,12 +3715,35 @@ function Savings() {
   }, [selectedMonth]);
   const editFixedTermRaw = (idx: number, field: string, value: string) => {
     setFixedTermData(recalcFixedTerm(fixedTermData.map((r: any, i: number) => (i === idx ? { ...r, [field]: value } : r))));
+    autoSaveFixedTerm();
   };
   const saveFixedTermMonth = () => {
     const fBy = getStoredData('sof_fixedterm_by_month', FIXEDTERM_BY_MONTH) || {};
     fBy[selectedMonth] = fixedTermData;
     setStoredData('sof_fixedterm_by_month', fBy);
   };
+  // Debounced auto-save for fixed-term (same reasoning as savings above).
+  const ftRef = React.useRef(fixedTermData);
+  React.useEffect(() => { ftRef.current = fixedTermData; }, [fixedTermData]);
+  const ftTimer = React.useRef<any>(null);
+  const flushFixedTerm = () => {
+    if (ftTimer.current) { clearTimeout(ftTimer.current); ftTimer.current = null; }
+    const fBy = getStoredData('sof_fixedterm_by_month', FIXEDTERM_BY_MONTH) || {};
+    fBy[selectedMonth] = ftRef.current;
+    setStoredData('sof_fixedterm_by_month', fBy);
+  };
+  const autoSaveFixedTerm = () => {
+    if (ftTimer.current) clearTimeout(ftTimer.current);
+    ftTimer.current = setTimeout(flushFixedTerm, 900);
+  };
+  React.useEffect(() => {
+    const onHide = () => { if (ftTimer.current) flushFixedTerm(); };
+    const onVis = () => { if (document.visibilityState === 'hidden') onHide(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onHide);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onHide); if (ftTimer.current) flushFixedTerm(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSaveAllSavings = async () => {
     alert('ទិន្នន័យត្រូវបានរក្សាទុកទៅ Supabase ដោយជោគជ័យ!');
@@ -3741,7 +3793,24 @@ function Savings() {
         >
           គណនីមានកាលកំណត់
         </button>
+        {/* Full-screen table toggle — gives the wide table the whole viewport (great on phones). */}
+        <button
+          onClick={() => setFullTable(true)}
+          className="ml-auto flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+          title="បង្ហាញតារាងពេញអេក្រង់"
+        >
+          <Maximize2 size={14} strokeWidth={2.5} /> ពេញអេក្រង់
+        </button>
       </div>
+      {/* Close bar shown while a table is full-screen (fixed above the overlay). */}
+      {fullTable && (
+        <div className="fixed top-0 inset-x-0 z-[61] flex items-center justify-between px-3 h-10 bg-[#0a6652] text-white shadow-md">
+          <span className="text-xs font-bold truncate">{selectedMonth} · {activeTab === 'group' ? 'ក្រុម' : activeTab === 'deposit' ? 'បញ្ញើ' : activeTab === 'fixedterm' ? 'កាលកំណត់' : 'សកម្ម'} — បង្វិលទូរស័ព្ទជាផ្ដេកដើម្បីមើលទូលាយ</span>
+          <button onClick={() => setFullTable(false)} className="flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-xs font-black cursor-pointer">
+            <X size={14} strokeWidth={3} /> បិទ
+          </button>
+        </div>
+      )}
 
       {activeTab === 'members' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-4 md:px-6 md:p-6 mb-6">
@@ -3769,7 +3838,7 @@ function Savings() {
               </div>
             </div>
           )}
-          <div className="sav-frz overflow-x-auto border border-slate-300 rounded-xl">
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -3847,7 +3916,7 @@ function Savings() {
       {activeTab === 'group' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-4 md:px-6 md:p-6 mb-6">
           <h3 className="font-bold text-slate-800 text-lg mb-4">ទុនរក្សាទុកក្រុម</h3>
-          <div className="sav-frz overflow-x-auto border border-slate-300 rounded-xl">
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -3930,7 +3999,7 @@ function Savings() {
 
       {activeTab === 'deposit' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-4 md:px-6 md:p-6 mb-6">
-          <div className="sav-frz overflow-x-auto border border-slate-300 rounded-xl">
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
