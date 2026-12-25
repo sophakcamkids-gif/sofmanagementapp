@@ -3749,45 +3749,6 @@ function Savings() {
     alert('ទិន្នន័យត្រូវបានរក្សាទុកទៅ Supabase ដោយជោគជ័យ!');
   };
 
-  // MOBILE card view — one member per card, fields stacked & labelled, so phones never need to
-  // scroll a wide multi-column table sideways. Shown only < md; the table is desktop-only.
-  // `variant` adds the group-only ទុនបន្ថែម(ដៃ) field. Edits reuse the same handlers (auto-saved).
-  const savCard = (rows: any[], editFn: (i: number, f: string, v: string) => void, variant: 'active' | 'group' = 'active') => (
-    <div className="md:hidden space-y-3">
-      {rows.map((row: any, idx: number) => {
-        const code = typeof row.id === 'string' ? row.id.split(' ').pop() : row.id;
-        const fin = (field: string, label: string) => (
-          <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-bold text-slate-400">{label}</span>
-            <FormattedInput value={row[field]} onChange={(e: any) => editFn(idx, field, e.target.value)} onBlur={saveSavingsMonth}
-              className="w-full text-right bg-slate-50 px-2 py-2 rounded-lg border border-slate-200 focus:border-[#0a6652] focus:bg-white outline-none font-bold text-sm" />
-          </label>
-        );
-        const ro = (label: string, val: any) => (
-          <div className="flex flex-col gap-0.5"><span className="text-[10px] font-bold text-slate-400">{label}</span><span className="px-2 py-2 text-right font-bold text-sm text-slate-600">{val}</span></div>
-        );
-        return (
-          <div key={`${row.id}-${idx}`} className="border border-slate-200 rounded-2xl p-3 bg-white shadow-sm">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-              <div className="min-w-0"><span className="text-[11px] font-black text-slate-400 mr-1.5">{code}</span><span className="font-bold text-slate-800">{row.name}</span></div>
-              <div className="text-right shrink-0"><div className="text-[9px] font-bold text-slate-400">ប្រាក់សន្សំសរុប</div><div className="font-black text-[#0a6652]">{fmtNum(row.total)}</div></div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {isFirstMonth ? fin('startCapital', 'ទុនចាប់ផ្តើម') : ro('ទុនចាប់ផ្តើម', fmtNum(row.startCapital))}
-              {ro('ភាគហ៊ុន', row.share)}
-              {fin('addSaving', 'ទុនសន្សំបន្ថែម')}
-              {variant === 'group' && fin('manualAdd', 'ទុនបន្ថែម(ដៃ)')}
-              {ro('ប្រាក់ចំណេញ', row.profit)}
-              {fin('withdraw', 'ដកទុន')}
-              {fin('deductFee', 'កាត់ទុន')}
-              {fin('actualFee', 'ជាក់ស្តែង/ពិន័យ')}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
   return (
     <PageView
       onAddClick={() => navigate('/dashboard', { state: { tab: 'savings' } })}
@@ -3835,7 +3796,7 @@ function Savings() {
         {/* Full-screen table toggle — gives the wide table the whole viewport (great on phones). */}
         <button
           onClick={() => setFullTable(true)}
-          className="ml-auto hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+          className="ml-auto flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
           title="បង្ហាញតារាងពេញអេក្រង់"
         >
           <Maximize2 size={14} strokeWidth={2.5} /> ពេញអេក្រង់
@@ -3877,8 +3838,7 @@ function Savings() {
               </div>
             </div>
           )}
-          {savCard(savingData, editSavingRaw, 'active')}
-          <div className={tableWrapCls + ' hidden md:block'}>
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -3956,8 +3916,7 @@ function Savings() {
       {activeTab === 'group' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-4 md:px-6 md:p-6 mb-6">
           <h3 className="font-bold text-slate-800 text-lg mb-4">ទុនរក្សាទុកក្រុម</h3>
-          {savCard(groupData, editGroupRaw, 'group')}
-          <div className={tableWrapCls + ' hidden md:block'}>
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -4040,8 +3999,7 @@ function Savings() {
 
       {activeTab === 'deposit' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-4 md:px-6 md:p-6 mb-6">
-          {savCard(depositData, editDepositRaw, 'active')}
-          <div className={tableWrapCls + ' hidden md:block'}>
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -4428,49 +4386,6 @@ function Loans() {
   // Column totals for the loan footer "សរុប" row.
   const loanSum = (rows: any[], field: string) => rows.reduce((s, r) => s + num(r[field]), 0);
   const ln2 = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  // MOBILE card view for the loan tables — one borrower per card, so phones never scroll a wide
-  // table sideways. Shown only < md; the table is desktop-only. Edits reuse the same handlers.
-  const loanCard = (rows: any[], editFn: (i: number, f: string, v: string) => void, saveFn: () => void) => (
-    <div className="md:hidden space-y-3">
-      {rows.map((row: any, idx: number) => {
-        const code = typeof row.id === 'string' ? row.id.split(' ').pop() : row.id;
-        const hasLoan = num(row.loanValue) > 0 || num(row.newLoan) > 0 || num(row.remaining) > 0;
-        const fin = (field: string, label: string) => (
-          <label className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-bold text-slate-400">{label}</span>
-            <FormattedInput value={row[field]} onChange={(e: any) => editFn(idx, field, e.target.value)} onBlur={saveFn}
-              className="w-full text-right bg-slate-50 px-2 py-2 rounded-lg border border-slate-200 focus:border-[#0a6652] focus:bg-white outline-none font-bold text-sm" />
-          </label>
-        );
-        const ro = (label: string, val: any) => (
-          <div className="flex flex-col gap-0.5"><span className="text-[10px] font-bold text-slate-400">{label}</span><span className="px-2 py-2 text-right font-bold text-sm text-slate-600">{val}</span></div>
-        );
-        return (
-          <div key={`${row.id}-${idx}`} className="border border-slate-200 rounded-2xl p-3 bg-white shadow-sm">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-              <div className="min-w-0"><span className="text-[11px] font-black text-slate-400 mr-1.5">{code}</span><span className="font-bold text-slate-800">{row.name}</span></div>
-              <div className="text-right shrink-0"><div className="text-[9px] font-bold text-slate-400">កម្ចីនៅសល់</div><div className="font-black text-[#0a6652]">{fmtNum(row.remaining)}</div></div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {isFirstMonth ? fin('loanValue', 'កម្ចីដើមគ្រា') : ro('កម្ចីដើមគ្រា', fmtNum(row.loanValue))}
-              {hasLoan ? (
-                <label className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-bold text-slate-400">អត្រាការប្រាក់ %</span>
-                  <input value={row.rate ?? '1.50'} placeholder="1.50" onChange={(e) => editFn(idx, 'rate', e.target.value)} onBlur={saveFn}
-                    className="w-full text-right bg-slate-50 px-2 py-2 rounded-lg border border-slate-200 focus:border-[#0a6652] focus:bg-white outline-none font-bold text-sm" />
-                </label>
-              ) : ro('អត្រាការប្រាក់', '-')}
-              {ro('ការប្រាក់ត្រូវបង់', row.interest)}
-              {fin('repayment', 'បង់រំលស់ដើម')}
-              {fin('interestPaid', 'ការប្រាក់បានបង់')}
-              {fin('newLoan', 'កម្ចីថ្មី')}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
   const handlePasteLoanImport = () => {
     const isDeposit = activeTab === 'deposit_members';
     const data = isDeposit ? depositLoanData : loanData;
@@ -4768,7 +4683,7 @@ function Loans() {
         </button>
         <button
           onClick={() => setFullTable(true)}
-          className="ml-auto hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+          className="ml-auto flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
           title="បង្ហាញតារាងពេញអេក្រង់"
         >
           <Maximize2 size={14} strokeWidth={2.5} /> ពេញអេក្រង់
@@ -4812,8 +4727,7 @@ function Loans() {
               </button>
             </div>
           )}
-          {loanCard(loanData, editLoanRaw, saveLoansMonth)}
-          <div className={tableWrapCls + ' hidden md:block'}>
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
@@ -4901,8 +4815,7 @@ function Loans() {
               </button>
             </div>
           )}
-          {loanCard(depositLoanData, editDepositLoanRaw, saveDepositLoanMonth)}
-          <div className={tableWrapCls + ' hidden md:block'}>
+          <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
                 <tr>
