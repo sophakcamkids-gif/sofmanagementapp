@@ -1272,7 +1272,7 @@ export default function App() {
         </div>
 
         {/* Outer Split Layout Area */}
-        <div className="flex-1 w-full max-w-7xl mx-auto px-1.5 sm:px-6 md:px-8 flex flex-col lg:flex-row gap-6 py-4 pb-24 lg:pb-8">
+        <div className="flex-1 w-full max-w-7xl mx-auto px-1.5 sm:px-3 md:px-4 flex flex-col lg:flex-row gap-6 py-4 pb-24 lg:pb-8">
           {/* Left Sidebar for Desktop/Computer - sticky position */}
           {userRole && (
             <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border border-slate-100 rounded-3xl p-5 shadow-sm space-y-2 sticky top-6 self-start">
@@ -1736,7 +1736,7 @@ function PageView({
   };
 
   return (
-    <div className="bg-white rounded-[24px] p-2 sm:p-6 md:p-8 shadow-[0_4px_15px_rgba(0,100,50,0.03)] min-h-[450px]">
+    <div className="bg-white rounded-[24px] p-2 sm:p-4 md:p-5 shadow-[0_4px_15px_rgba(0,100,50,0.03)] min-h-[450px]">
        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-green-50 pb-4">
          <h2 className="text-base sm:text-lg md:text-xl font-bold text-[#0a6652]">{title}</h2>
          <div className="flex flex-wrap gap-2">
@@ -3082,7 +3082,7 @@ function Members() {
       </div>
 
       {(activeTab === 'list' || activeTab === 'list_deposit') && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-full px-4 py-2 w-full md:w-96 mb-6">
             <Search size={18} className="text-slate-400" />
             <input 
@@ -3178,7 +3178,7 @@ function Members() {
       )}
 
       {activeTab === 'fixedterm' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <p className="text-xs font-medium text-slate-500 mb-4">
             គណនីមានកាលកំណត់ (F01–F08) — បញ្ជីនេះកំណត់ជាមូលដ្ឋាន។ អាចមើល/កំណត់ពាក្យសម្ងាត់សម្រាប់ចូលគណនីបាន។
           </p>
@@ -3227,7 +3227,7 @@ function Members() {
       )}
 
       {activeTab === 'profile' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className="frz3 overflow-x-auto border border-slate-300 rounded-xl">
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
@@ -3289,7 +3289,7 @@ function Members() {
       )}
 
       {activeTab === 'deposit_profile' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className="frz3 overflow-x-auto border border-slate-300 rounded-xl">
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
@@ -3813,7 +3813,7 @@ function Savings() {
       )}
 
       {activeTab === 'members' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className="flex justify-end gap-2 mb-3">
             <button onClick={() => setShowImport(true)} className="flex items-center gap-1.5 bg-[#0a6652] text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-[#084f40] transition-colors cursor-pointer">
               <Upload size={14} strokeWidth={2.5} /> បិទភ្ជាប់ (Paste)
@@ -3914,7 +3914,7 @@ function Savings() {
       )}
 
       {activeTab === 'group' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <h3 className="font-bold text-slate-800 text-lg mb-4">ទុនរក្សាទុកក្រុម</h3>
           <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
@@ -3998,7 +3998,7 @@ function Savings() {
       )}
 
       {activeTab === 'deposit' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className={tableWrapCls}>
             <table className="w-full text-left border-collapse text-sm min-w-[1200px]">
               <thead className="bg-[#eef8f2] text-[#0a6652] border-b-[3px] border-[#0a6652] text-center font-bold">
@@ -4074,7 +4074,7 @@ function Savings() {
       )}
 
       {activeTab === 'fixedterm' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           <div className="text-xs text-slate-500 mb-3">គណនីមានកាលកំណត់ — ការប្រាក់ = <b>អត្រា × ទុនចាប់ផ្តើម</b> (អត្រាកែបាន តាមការចចារក្នុងម្នាក់ៗ)។ ទុនចាប់ផ្តើមខែបន្ទាប់ = សរុបខែមុន (អូតូ) ហើយអត្រាក៏បន្តទៅខែក្រោយដែរ។</div>
           <div className="overflow-x-auto border border-slate-300 rounded-xl">
             <table className="w-full text-left border-collapse text-sm min-w-[1000px]">
@@ -4719,7 +4719,7 @@ function Loans() {
       )}
 
       {activeTab === 'members' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           {isFirstMonth && (
             <div className="flex justify-end mb-3">
               <button onClick={() => setShowLoanImport(true)} className="flex items-center gap-1.5 bg-[#0a6652] text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-[#084f40] transition-colors cursor-pointer">
@@ -4807,7 +4807,7 @@ function Loans() {
       )}
 
       {activeTab === 'deposit_members' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-6 md:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col p-1 px-1 md:px-3 md:p-3 mb-6">
           {isFirstMonth && (
             <div className="flex justify-end mb-3">
               <button onClick={() => setShowLoanImport(true)} className="flex items-center gap-1.5 bg-[#0a6652] text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-[#084f40] transition-colors cursor-pointer">
